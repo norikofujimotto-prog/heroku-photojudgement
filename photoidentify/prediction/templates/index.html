@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>VGG16画像判定アプリ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .img-container { max-height: 400px; object-fit: contain; }
+        .preview-img { max-height: 300px; border: 2px dashed #ccc; padding: 10px; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <h2 class="text-center mb-4">VGG16 画像判定</h2>
+
+        <!-- 入力フォーム -->
+        <div class="card card-body shadow-sm mb-4">
+            <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">判定したい画像を選択してください</label>
+                    <input type="file" name="file" id="imageInput" class="form-control" accept="image/*" required>
+                </div>
+                
+                <!-- プレビューエリア（新しい画像選択時に表示） -->
+                <div id="previewArea" class="text-center mb-3 d-none">
+                    <h6>新規アップロード画像のプレビュー:</h6>
+                    <img id="previewImage" src="" class="preview-img">
+                </div>
+
+                <div class="text-center">
+                    <button type="submit" class="btn btn-primary px-5">判定</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 判定結果表示エリア -->
+        {% if results %}
+        <div id="resultArea" class="row">
+            <div class="col-md-6 text-center">
+                <h5>判定対象の画像</h5>
+                <img src="data:image/png;base64,{{ img_data }}" class="img-fluid img-container border">
+            </div>
+            <div class="col-md-6">
+                <h5>判定結果（上位5件）</h5>
+                <table class="table table-striped table-hover mt-3">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>カテゴリ</th>
+                            <th>確率 (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in results %}
+                        <tr>
+                            <td>{{ res.1}}</td>
+                            <td>{{ res.2|floatformat:4 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // 1. 前回の判定結果を非表示にする
+                const resultArea = document.getElementById('resultArea');
+                if (resultArea) {
+                    resultArea.style.display = 'none';
+                }
+
+                // 2. プレビューを表示する
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewArea = document.getElementById('previewArea');
+                    const previewImage = document.getElementById('previewImage');
+                    previewImage.src = e.target.result;
+                    previewArea.classList.remove('d-none');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+</body>
+</html>
